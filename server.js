@@ -17,7 +17,8 @@ app.use(express.static("public"));
 
 // ---- Connect to MongoDB ----
 mongoose
-  .connect("mongodb://localhost:27017/EB", {
+  .connect("mongodb+srv://chukwuemeka77:chidinma100%23@cluster0.ahk8aon.mongodb.net/EB?retryWrites=true&w=majority&appName=Cluster0",
+ {
     useNewUrlParser: true,
     useUnifiedTopology: true,
   })
