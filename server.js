@@ -1,4 +1,4 @@
-// server.js — ExcellentBridge Staff Clock-In System (MongoDB Version)
+// server.js — ExcellentBridge Staff Clock-In System (MongoDB Version with default user)
 
 const express = require("express");
 const mongoose = require("mongoose");
@@ -17,11 +17,11 @@ app.use(express.static("public"));
 
 // ---- Connect to MongoDB ----
 mongoose
-  .connect("mongodb://localhost:27017/staff_clockin", {
+  .connect("mongodb://localhost:27017/EB", {
     useNewUrlParser: true,
     useUnifiedTopology: true,
   })
-  .then(() => console.log("✅ MongoDB Connected"))
+  .then(() => console.log("✅ MongoDB Connected to EB"))
   .catch((err) => console.error("MongoDB Error:", err));
 
 // ---- Models ----
@@ -45,6 +45,26 @@ const recordSchema = new mongoose.Schema({
 const User = mongoose.model("User", userSchema);
 const Session = mongoose.model("Session", sessionSchema);
 const Record = mongoose.model("Record", recordSchema);
+
+// ---- Create default user if not exists ----
+async function createDefaultUser() {
+  try {
+    const existing = await User.findOne({ email: "chukwuemeka77" });
+    if (!existing) {
+      await User.create({
+        name: "Chukwuemeka Nwaoha",
+        email: "chukwuemeka77",
+        password: "chidinma100#",
+      });
+      console.log("✅ Default user created: chukwuemeka77 / chidinma100#");
+    } else {
+      console.log("ℹ Default user already exists");
+    }
+  } catch (err) {
+    console.error("Error creating default user:", err);
+  }
+}
+createDefaultUser();
 
 // ---- Utility ----
 function makeToken() {
@@ -103,6 +123,15 @@ app.post("/api/clock", async (req, res) => {
   res.json({ ok: true, record });
 });
 
+// ✅ Get records for logged-in user
+app.get("/api/records", async (req, res) => {
+  const token = req.cookies.session;
+  const session = await Session.findOne({ token });
+  if (!session) return res.status(401).json({ error: "Not logged in" });
+  const records = await Record.find({ userId: session.userId }).sort({ time: -1 });
+  res.json({ ok: true, records });
+});
+
 // ✅ Logout
 app.post("/api/logout", async (req, res) => {
   const token = req.cookies.session;
@@ -111,7 +140,7 @@ app.post("/api/logout", async (req, res) => {
   res.json({ ok: true });
 });
 
-// ✅ Serve frontend
+// ---- Serve frontend ----
 app.get("*", (req, res) => {
   res.sendFile(__dirname + "/public/index.html");
 });
@@ -119,3 +148,5 @@ app.get("*", (req, res) => {
 app.listen(PORT, () =>
   console.log(`🚀 Server running on http://localhost:${PORT}`)
 );
+
+
